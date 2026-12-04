@@ -4,7 +4,7 @@
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/dspace-group/dsV2Gshark)
 
 > [!IMPORTANT]
-**Wireshark 4.4+ requires dsV2Gshark 1.4.2 or higher**
+**Wireshark 5.0 is currently not supported. We recommend to use the latest Wireshark 4.x release for now. A fix will be available in the next few weeks.**
 
 This Wireshark plugin allows to analyze and decode packets between electric vehicles (EV) and charging stations (EVSE), also known as V2G messages.  
 
