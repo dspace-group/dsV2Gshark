@@ -87,7 +87,6 @@ Click on a packet in the graph to inspect it in the Wireshark main window. Press
 - Not compatible with other V2G dissector plugins. Please uninstall these plugins before installing dsV2Gshark.
 - Not compatible with 32 bit versions of Wireshark.
 - Updates of the plugin can be performed directly without uninstalling the old version.
-- Installation size is about 14 MB
 - Supports normal and portable version of Wireshark
 - Optionally, a Wireshark Profile will be added which handles the filter buttons, color filters and I/O Graph. This profile is automatically activated after installation. You can change the current profile in the bottom right corner (shortcut: Ctrl + Shift + A).
 
@@ -97,23 +96,26 @@ Click on a packet in the graph to inspect it in the Wireshark main window. Press
 Precompiled archives are available at [GitHub Releases](https://github.com/dspace-group/dsV2Gshark/releases/latest). However, building from source may be needed for platform-specific requirements, custom configurations, or if precompiled binaries are not available for your system.
 
 1. Install prerequisites
-   - Windows: Wireshark (64-bit) must be installed. The build script uses MinGW (e.g. via Git Bash).
-   - Linux: `sudo apt install make gcc g++` (or equivalent for your distro)
-   - macOS: `brew install gnutls lua@5.4`
-2. Build the v2g library
-   - Windows: `V2G_Libraries/v2gLib/build_for_ws.bat "C:\Program Files\Wireshark"`
-   - Linux: `V2G_Libraries/v2gLib/build_all_linux.sh`
-   - macOS: `V2G_Libraries/v2gLib/build_macos.sh`
+   - All platforms: GNU Make and the standard shell utilities (`sh`, `awk`, and core utilities).
+   - Windows: 64-bit Wireshark, MinGW-w64 (`gcc`, `g++`, `windres`) and Git Bash utilities.
+   - Linux / WSL: `sudo apt install make gcc g++` (or equivalent for your distro).
+   - macOS: Xcode command line tools and `brew install gnutls`.
+2. Build the v2g library from `V2G_Libraries/v2gLib`
+   - Windows: `.\build_for_ws.bat "C:\Program Files\Wireshark"`
+   - Linux: `sh ./build_all_linux.sh`
+   - macOS: `sh ./build_macos.sh`
+   - The Windows script builds the configured Lua ABIs found in the specified installation. Linux and macOS build all configured ABIs for their platform.
+   - To build one ABI, use Make directly, e.g. `make -f makefile_linux LUA_ABI=55` or `make LUA_ABI=54` on Windows.
 3. Optional: Build the Battery Data Exchange library. Requires [Rust](https://www.rust-lang.org/tools/install) to be installed.
    ```
    cd V2G_Libraries/battery-data-exchange
-   cargo xtask ci
+   cargo xtask ci all
    ```
 4. Install the plugin
-   Copy the build output to your Wireshark plugin directory:
-   - `V2G_Libraries/v2gLib/bin/*` → Wireshark root directory (Windows) or `~/.local/lib/wireshark` (Linux/macOS)
-   - `Wireshark/plugins/*` → `<Wireshark>/plugins` (Windows) or `~/.local/lib/wireshark/plugins` (Linux/macOS)
-   - If built: `battery_data_exchange.dll` / `.so` from `V2G_Libraries/battery-data-exchange/target/release/` → same location as v2gLib
+   - From the repository root, run `sh ./scripts/package-wireshark.sh linux` (or use `windows` or `macos`) to stage the configured decoders, plugins and notices in `dist/<platform>`. The staging directory is replaced on each run.
+   - For a full installation, copy the contents of `dist/<platform>` as described under [Installation notes](#installation-notes).
+5. Add a Lua version
+   - Add a row to [lua-versions.conf](./lua-versions.conf) and [refresh the vendored headers and notices](./V2G_Libraries/Third_Party/lua/README.md). Set Battery to `yes` if the battery decoder supports the ABI, otherwise `no`. A new ABI may require upstream `mlua` support or C API changes.
 
 
 ## Limitations
@@ -129,7 +131,7 @@ Precompiled archives are available at [GitHub Releases](https://github.com/dspac
 - We appreciate all contributions, from reporting bugs to implementing new features
 
 ## Further notes
-- This plugin was built with Wireshark 4.6.7 and 4.2.6
+- This plugin was built with Wireshark 4.2.6, 4.6.7 and 5.0.0
 - The EXI decoding is based on [cbExiGen](https://github.com/EVerest/cbexigen)
 
 ## Troubleshooting
