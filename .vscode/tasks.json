@@ -57,7 +57,7 @@
             "label": "WSL: Build battery_data_exchange for Linux",
             "detail": "",
             "type": "shell",
-            "command": "wsl --shell-type login -- cargo xtask ci",
+            "command": "wsl --shell-type login -- cargo xtask ci all",
             "problemMatcher": [],
             "options": {
                 "cwd": "V2G_Libraries/battery-data-exchange",
@@ -68,7 +68,7 @@
             "label": "WSL: Build v2gLib for Linux",
             "detail": "",
             "type": "shell",
-            "command": "wsl sh ./build_all_linux.sh",
+            "command": "wsl --shell-type login -- sh ./build_all_linux.sh",
             "problemMatcher": [],
             "options": {
                 "cwd": "V2G_Libraries/v2gLib",
@@ -113,7 +113,7 @@
             "label": "WSL: Install build-deps",
             "detail": "",
             "type": "shell",
-            "command": "wsl sudo apt-get install make gcc g++",
+            "command": "wsl sudo apt-get install make gcc g++ curl",
             "problemMatcher": [],
             "options": {
                 "cwd": "V2G_Libraries",

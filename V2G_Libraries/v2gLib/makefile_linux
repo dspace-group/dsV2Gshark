@@ -2,18 +2,14 @@ CC = g++
 MKDIR = mkdir -p
 RM = rm -rf
 
-
-
-IFLAGS_LUA ?= -I"../Third_Party/lua/lua-54/include"
-BINARY_OUT_NAME ?= v2gLib.so
-
+LUA_PLATFORM = linux
 SRC_DIR = src
 OBJ_DIR = obj
+include lua.mk
 
 SOURCE = $(wildcard $(SRC_DIR)/*.cpp)
-HEADER = $(wildcard $(SRC_DIR)/*.h)
 OBJECTS = $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(SOURCE))
-DEPS = $(patsubst %.h,$(OBJ_DIR)/%.d,$(HEADER))
+DEPS = $(OBJECTS:.o=.d)
 
 BINARY_DIR_OUT = bin
 BINARY_OUT = $(BINARY_DIR_OUT)/$(BINARY_OUT_NAME)
@@ -35,7 +31,7 @@ all: $(BINARY_OUT)
 $(BINARY_OUT): prepare_dirs cbv2g $(OBJECTS)
 	$(CC) $(FLAGS_COMMON) $(FLAGS_LIB) $(OBJECTS) $(OBJECTS_CBV2G) -o $(BINARY_OUT) $(IFLAGS)
 
-$(OBJ_DIR)/%.o: %.cpp
+$(OBJ_DIR)/%.o: %.cpp makefile_linux lua.mk
 	$(MKDIR) $(dir $@)
 	$(CC) -c $(FLAGS_COMMON) $< -o $@ $(IFLAGS) $(IFLAGS_CBV2G)
 	
@@ -45,9 +41,6 @@ $(OBJ_DIR)/%.o: %.cpp
 cbv2g:
 	make -C $(PATH_CBV2G) build
 
-prepare_dirs:
-	$(MKDIR) $(BINARY_DIR_OUT)
-
 clean: clean-obj
 	$(RM) $(BINARY_DIR_OUT)
 	make -C $(PATH_CBV2G) clean
@@ -55,5 +48,5 @@ clean: clean-obj
 clean-obj:
 	$(RM) $(OBJ_DIR) res.o
 
-.PHONY: $(BINARY_OUT) resource cbv2g prepare_dirs clean
+.PHONY: $(BINARY_OUT) resource cbv2g clean clean-obj
 -include $(DEPS)

@@ -11,34 +11,37 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Install Wireshark 4.2.6
+    - name: Build the configured Lua decoders against their Wireshark hosts
+      working-directory: ./V2G_Libraries
+      shell: pwsh
       run: |
-        choco install wireshark --version=4.2.6 -y --no-progress
+        $env:WIRESHARK_DIR = "$env:ProgramFiles\Wireshark"
+        $originalPath = $env:PATH
+        $env:PATH += ";$env:ProgramFiles\Git\usr\bin"
+        $versions = make --no-print-directory -C .\v2gLib -f lua.mk lua-windows | ConvertFrom-Csv
+        $env:PATH = $originalPath
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if (!$versions) { throw 'No Wireshark build hosts configured' }
+        foreach ($entry in $versions) {
+          $version = $entry.wireshark
+          choco install wireshark --version=$version -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\v2gLib\build_for_ws.bat $env:WIRESHARK_DIR
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($entry.battery -eq 'true') {
+            Push-Location .\battery-data-exchange
+            cargo xtask ci $entry.abi
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Pop-Location
+          }
 
-    - name: Build v2gLibs for Wireshark 4.2.6
-      shell: cmd 
-      working-directory: ./V2G_Libraries/v2gLib
-      run: |
-        build_for_ws.bat "C:\Program Files\Wireshark"
+          choco uninstall wireshark -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
 
-    - name: Install Wireshark latest
-      run: |
-        choco uninstall wireshark -y
-        choco install wireshark -y --no-progress
-
-    - name: Build v2gLibs for Wireshark latest
-      shell: cmd 
-      working-directory: ./V2G_Libraries/v2gLib
-      run: |
-        build_for_ws.bat "C:\Program Files\Wireshark"
-
-    - name: Build battery-data-exchange
-      run: cargo xtask ci
-      working-directory: ./V2G_Libraries/battery-data-exchange/
-
-    - name: Build Installer
+    - name: Stage the Windows package and build the installer
       run: Build_Installer.bat
-      shell: cmd 
+      shell: cmd
       working-directory: ./Installer
 
     - name: Upload Win64 Installer
@@ -48,52 +51,40 @@ jobs:
         path: |
           ./Installer/Output/*
 
-    - name: Prepare Artifact Directory
-      run: |
-          mkdir artifact_dir
-          cp ./V2G_Libraries/v2gLib/bin/* ./artifact_dir/
-          cp ./V2G_Libraries/battery-data-exchange/target/release/battery_data_exchange.dll ./artifact_dir/
-          mkdir artifact_dir/plugins
-          cp ./Wireshark/plugins/* ./artifact_dir/plugins/
-          cp ./LICENSE ./artifact_dir/dsV2Gshark_LICENSE.txt
-          cp ./README.md ./artifact_dir/dsV2Gshark_README.txt
-
     - name: Upload Win64 Files
       uses: actions/upload-artifact@v4
       with:
-        name: dsV2Gshark_Files_Win_x86_64 
-        path: artifact_dir/*
+        name: dsV2Gshark_Files_Win_x86_64
+        path: dist/windows/*
 
   build-linux:
     runs-on: ubuntu-22.04
     steps:
     - uses: actions/checkout@v4
 
-    - name: Build Libraries
+    - name: Build v2gLib
+      working-directory: ./V2G_Libraries/v2gLib
+      run: sh ./build_all_linux.sh
+
+    - name: Check the battery build helper
+      working-directory: ./V2G_Libraries/battery-data-exchange/xtask
       run: |
-        chmod +x ./build_all_linux.sh
-        ./build_all_linux.sh
-      working-directory: ./V2G_Libraries/v2gLib/
+        cargo fmt --check
+        cargo clippy --locked --all-targets -- -W clippy::pedantic -D warnings
 
     - name: Build battery-data-exchange
-      run: cargo xtask ci
-      working-directory: ./V2G_Libraries/battery-data-exchange/
+      working-directory: ./V2G_Libraries/battery-data-exchange
+      run: cargo xtask ci all
 
-    - name: Prepare Artifact Directory
-      run: |
-          mkdir artifact_dir
-          cp ./V2G_Libraries/v2gLib/bin/* ./artifact_dir/
-          cp ./V2G_Libraries/battery-data-exchange/target/release/libbattery_data_exchange.so ./artifact_dir/battery_data_exchange.so
-          mkdir artifact_dir/plugins
-          cp ./Wireshark/plugins/* ./artifact_dir/plugins/
-          cp ./LICENSE ./artifact_dir/dsV2Gshark_LICENSE.txt
-          cp ./README.md ./artifact_dir/dsV2Gshark_README.txt
+    - name: Stage the Linux package
+      working-directory: ./V2G_Libraries/v2gLib
+      run: make -f lua.mk lua-package LUA_PLATFORM=linux
 
     - name: Upload Linux Files
       uses: actions/upload-artifact@v4
       with:
         name: dsV2Gshark_Files_Linux_x86_64
-        path: artifact_dir/*
+        path: dist/linux/*
 
     - name: Zip dsV2Gshark Wireshark Profile
       run: |
@@ -111,29 +102,22 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Build Libraries
+    - name: Build v2gLib
+      working-directory: ./V2G_Libraries/v2gLib
       run: |
-        brew install lua@5.4
-        chmod +x ./build_macos.sh
-        ./build_macos.sh
-      working-directory: ./V2G_Libraries/v2gLib/
+        brew install gnutls
+        sh ./build_macos.sh
 
     - name: Build battery-data-exchange
-      run: cargo xtask ci
-      working-directory: ./V2G_Libraries/battery-data-exchange/
+      working-directory: ./V2G_Libraries/battery-data-exchange
+      run: cargo xtask ci all
 
-    - name: Prepare Artifact Directory
-      run: |
-          mkdir artifact_dir
-          cp ./V2G_Libraries/v2gLib/bin/* ./artifact_dir/
-          cp ./V2G_Libraries/battery-data-exchange/target/release/libbattery_data_exchange.dylib ./artifact_dir/battery_data_exchange.so
-          mkdir artifact_dir/plugins
-          cp ./Wireshark/plugins/* ./artifact_dir/plugins/
-          cp ./LICENSE ./artifact_dir/dsV2Gshark_LICENSE.txt
-          cp ./README.md ./artifact_dir/dsV2Gshark_README.txt
+    - name: Stage the macOS package
+      working-directory: ./V2G_Libraries/v2gLib
+      run: make -f lua.mk lua-package LUA_PLATFORM=macos
 
     - name: Upload macOS Files
       uses: actions/upload-artifact@v4
       with:
         name: dsV2Gshark_Files_macOS_arm64
-        path: artifact_dir/*
+        path: dist/macos/*

@@ -141,7 +141,30 @@ cbExiGen
 
 The license text of the 'Apache License Version 2.0' can be found in APPENDIX A.
 
-Wireshark 4.6.7
+Lua headers
+  URL: https://www.lua.org/
+  The release acknowledgements include the original copyright notices from lua.h.
+  License: MIT license (see APPENDIX A).
+
+Battery Data Exchange decoder - Rust dependencies
+  License: MIT license (see APPENDIX A).
+  mlua, mlua-sys and mlua_derive (including rlua):
+    Copyright (c) 2019-2021 A. Orlenko
+    Copyright (c) 2017 rlua
+  nom: Copyright (c) 2014-2019 Geoffroy Couprie
+  bstr: Copyright (c) 2018-2019 Andrew Gallant
+  cfg-if: Copyright (c) 2014 Alex Crichton
+  either: Copyright (c) 2015
+  libc: Copyright (c) 2014-2020 The Rust Project Developers
+  lock_api, parking_lot and parking_lot_core: Copyright (c) 2016 The Rust Project Developers
+  memchr: Copyright (c) 2015 Andrew Gallant
+  num-derive and num-traits: Copyright (c) 2014 The Rust Project Developers
+  rustc-hash: MIT license
+  scopeguard: Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
+  smallvec: Copyright (c) 2018 The Servo Project Developers
+  windows-link: Copyright (c) Microsoft Corporation.
+
+Wireshark
   Copyright:
     Copyright 1998-2026 Gerald Combs <gerald@wireshark.org> and contributors
   Repository: https://gitlab.com/wireshark/wireshark

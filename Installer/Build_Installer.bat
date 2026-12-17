@@ -1,36 +1,23 @@
-:: Script to create the installer. Make sure the v2gLib is built before.
-:: Should be run in MinGW Bash (e.g. git-bash)
-:: note: Inno Setup must be installed and added to Path
-
 @echo off
-:: copy libraries
-cd "%~dp0../V2G_Libraries/"
-copy "v2gLib\bin\v2gLib*.dll" "%~dp0..\Wireshark\"
-if %ERRORLEVEL% NEQ 0 goto :failed
-copy "battery-data-exchange\target\release\battery_data_exchange.dll" "%~dp0..\Wireshark\"
-if %ERRORLEVEL% NEQ 0 goto :failed
+setlocal
+:: Stage available Lua decoder DLLs before running Inno Setup.
+pushd "%~dp0" || exit /b 1
+make -C ..\V2G_Libraries\v2gLib -f lua.mk lua-package LUA_PLATFORM=windows || goto :failed
 
 :: prepare installer readme
-cd "%~dp0"
-set "README_REPO=..\README.md"
+set "README_REPO=..\dist\windows\dsV2Gshark_README.txt"
 set "README_INSTALLER=dsV2Gshark_README.txt"
-findstr /V /B /C:"![" /C:"[![" %README_REPO% > %README_INSTALLER%
+findstr /V /B /C:"![" /C:"[![" %README_REPO% > %README_INSTALLER% || goto :failed
 
-:: create installer
-cd "%~dp0"
-call iscc.exe InstallerScript.iss
-if %ERRORLEVEL% NEQ 0 goto :failed
-move "%README_INSTALLER%" "%~dp0Output\%README_INSTALLER%"
-
-goto :success
+iscc.exe InstallerScript.iss || goto :failed
+move /Y "%README_INSTALLER%" "%~dp0Output\%README_INSTALLER%" || goto :failed
+popd
+echo SUCCESS
+if not defined CI pause
+exit /b 0
 
 :failed
-cd "%~dp0"
-echo An error occured!
-pause
-exit /B 1
-
-:success
-echo SUCCESS
-pause
-cd "%~dp0"
+popd
+echo Installer build failed!
+if not defined CI pause
+exit /b 1
