@@ -23,8 +23,7 @@ crate-type = ["cdylib"]
 lto = true
 
 [features]
-# Plain Cargo builds keep the historical ABI. xtask selects mlua's feature directly.
-default = ["mlua/lua54"]
+default = ["mlua/lua55"]
 
 [dependencies]
 mlua = { version = "0.11.6", features = ["module"] }
