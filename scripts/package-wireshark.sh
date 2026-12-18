@@ -17,31 +17,31 @@ case "$platform" in
 esac
 decoders=$(awk -v platform="$platform" -v ext="$ext" '
     { sub(/\r$/, ""); sub(/#.*/, "") }
+    NF == 0 || $1 == "default" { next }
+    NF != 7 || ($6 != "yes" && $6 != "no") {
+        print "Invalid Lua configuration row: " $0 > "/dev/stderr"
+        exit 1
+    }
     index("," $3 ",", "," platform ",") {
         abi = $1
         gsub(/\./, "", abi)
-        printf "%s|v2gLib_%s.%s|%s\n", $1, abi, ext, ($6 == "-" ? "" : $6 "." ext)
+        printf "%s|v2gLib_%s.%s|%s\n", $1, abi, ext, ($6 == "yes" ? "battery_data_exchange_" abi "." ext : "")
     }
 ' "$root/lua-versions.conf")
 
 stage_file() {
     [ -f "$1" ] || fail "Missing package input: $1"
-    cp "$1" "$work/$2"
+    cp "$1" "$dist/$2"
 }
 
 dist=$root/dist/$platform
-if [ -L "$dist" ] || { [ -e "$dist" ] && [ ! -f "$dist/dsV2Gshark_LICENSE.txt" ]; }; then
-    fail "Not a dsV2Gshark staging directory: $dist"
-fi
-mkdir -p "$root/dist"
-work=$(mktemp -d "$root/dist/.$platform.XXXXXX")
-trap 'if [ -n "$work" ]; then rm -rf "$work"; fi' EXIT
-trap 'exit 1' HUP INT TERM
+[ ! -L "$root/dist" ] && [ ! -L "$dist" ] || fail "Staging directory must not be a symlink: $dist"
+rm -rf "$dist"
+mkdir -p "$dist/plugins"
 
-mkdir "$work/plugins"
 stage_file "$root/LICENSE" dsV2Gshark_LICENSE.txt
 stage_file "$root/OSSAcknowledgements.txt" dsV2Gshark_OSSAcknowledgements.txt
-readme=$work/dsV2Gshark_README.txt
+readme=$dist/dsV2Gshark_README.txt
 awk '{ sub(/\r$/, ""); print }' "$root/README.md" > "$readme"
 printf '\n## Decoder libraries in this package (%s)\n\n' "$platform" >> "$readme"
 printf '| Lua | EXI | Battery Data Exchange |\n| --- | --- | --- |\n' >> "$readme"
@@ -77,6 +77,3 @@ for plugin in "$plugins"/*.lua; do
         stage_file "$plugin" "plugins/${plugin##*/}"
     fi
 done
-if [ -d "$dist" ]; then rm -rf "$dist"; fi
-mv "$work" "$dist"
-work=

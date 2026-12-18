@@ -116,18 +116,28 @@ fn lua_builds<'a>(
     let mut builds = Vec::new();
     for row in rows {
         let fields: Vec<_> = row.split_whitespace().collect();
-        let [version, _, platforms, _, dll, basename, _] = fields[..] else {
+        let [version, _, platforms, _, dll, battery, _] = fields[..] else {
             panic!("Invalid row in lua-versions.conf: {row}");
         };
-        if basename == "-" || !platforms.split(',').any(|entry| entry == platform) {
+        let supported = match battery {
+            "yes" => true,
+            "no" => false,
+            _ => {
+                return Err(format!(
+                    "Invalid battery support in lua-versions.conf: {row}"
+                ));
+            }
+        };
+        if !supported || !platforms.split(',').any(|entry| entry == platform) {
             continue;
         }
-        let abi = format!("lua{}", version.replace('.', ""));
+        let suffix = version.replace('.', "");
+        let abi = format!("lua{suffix}");
         if selection == "all" || selection == abi || (selection.is_empty() && version == default) {
             builds.push(LuaBuild {
                 abi,
                 dll: if platform == "windows" { dll } else { "" },
-                filename: format!("{basename}.{ext}"),
+                filename: format!("battery_data_exchange_{suffix}.{ext}"),
             });
         }
     }

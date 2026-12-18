@@ -16,11 +16,21 @@ jobs:
       shell: pwsh
       run: |
         $env:WIRESHARK_DIR = "$env:ProgramFiles\Wireshark"
-        $originalPath = $env:PATH
-        $env:PATH += ";$env:ProgramFiles\Git\usr\bin"
-        $versions = make --no-print-directory -C .\v2gLib -f lua.mk lua-windows | ConvertFrom-Csv
-        $env:PATH = $originalPath
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $versions = foreach ($line in Get-Content ..\lua-versions.conf -ErrorAction Stop) {
+          $row = ($line -replace '#.*', '').Trim()
+          if (!$row -or $row -match '^default\s') { continue }
+          $fields = $row -split '\s+'
+          if ($fields.Count -ne 7 -or $fields[5] -notin @('yes', 'no')) {
+            throw "Invalid Lua configuration row: $row"
+          }
+          if ('windows' -in ($fields[2] -split ',')) {
+            [pscustomobject]@{
+              abi = 'lua' + $fields[0].Replace('.', '')
+              wireshark = $fields[3]
+              battery = $fields[5] -eq 'yes'
+            }
+          }
+        }
         if (!$versions) { throw 'No Wireshark build hosts configured' }
         foreach ($entry in $versions) {
           $version = $entry.wireshark
@@ -28,7 +38,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\v2gLib\build_for_ws.bat $env:WIRESHARK_DIR
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($entry.battery -eq 'true') {
+          if ($entry.battery) {
             Push-Location .\battery-data-exchange
             cargo xtask ci $entry.abi
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -77,8 +87,7 @@ jobs:
       run: cargo xtask ci all
 
     - name: Stage the Linux package
-      working-directory: ./V2G_Libraries/v2gLib
-      run: make -f lua.mk lua-package LUA_PLATFORM=linux
+      run: sh ./scripts/package-wireshark.sh linux
 
     - name: Upload Linux Files
       uses: actions/upload-artifact@v4
@@ -113,8 +122,7 @@ jobs:
       run: cargo xtask ci all
 
     - name: Stage the macOS package
-      working-directory: ./V2G_Libraries/v2gLib
-      run: make -f lua.mk lua-package LUA_PLATFORM=macos
+      run: sh ./scripts/package-wireshark.sh macos
 
     - name: Upload macOS Files
       uses: actions/upload-artifact@v4

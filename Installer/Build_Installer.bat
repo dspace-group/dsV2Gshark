@@ -2,7 +2,7 @@
 setlocal
 :: Stage available Lua decoder DLLs before running Inno Setup.
 pushd "%~dp0" || exit /b 1
-make -C ..\V2G_Libraries\v2gLib -f lua.mk lua-package LUA_PLATFORM=windows || goto :failed
+sh ..\scripts\package-wireshark.sh windows || goto :failed
 
 :: prepare installer readme
 set "README_REPO=..\dist\windows\dsV2Gshark_README.txt"

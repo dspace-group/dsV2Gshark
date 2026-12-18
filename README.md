@@ -112,11 +112,10 @@ Precompiled archives are available at [GitHub Releases](https://github.com/dspac
    cargo xtask ci all
    ```
 4. Install the plugin
-   - From `V2G_Libraries/v2gLib`, run `make -f lua.mk lua-package LUA_PLATFORM=linux` (or use `windows` or `macos`) to stage the configured decoders, plugins and notices in `dist/<platform>`.
-   - This target runs the repository-wide [Wireshark packaging script](./scripts/package-wireshark.sh).
+   - From the repository root, run `sh ./scripts/package-wireshark.sh linux` (or use `windows` or `macos`) to stage the configured decoders, plugins and notices in `dist/<platform>`. The staging directory is replaced on each run.
    - For a full installation, copy the contents of `dist/<platform>` as described under [Installation notes](#installation-notes).
 5. Add a Lua version
-   - Add a row to [lua-versions.conf](./lua-versions.conf) and [refresh the vendored headers and notices](./V2G_Libraries/Third_Party/lua/README.md). Set the Battery basename to the installed library name without `.dll` or `.so`, or use `-` if the battery decoder is unsupported. A new ABI may require upstream `mlua` support or C API changes.
+   - Add a row to [lua-versions.conf](./lua-versions.conf) and [refresh the vendored headers and notices](./V2G_Libraries/Third_Party/lua/README.md). Set Battery to `yes` if the battery decoder supports the ABI, otherwise `no`. A new ABI may require upstream `mlua` support or C API changes.
 
 
 ## Limitations

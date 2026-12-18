@@ -3,19 +3,8 @@ LUA_DIR := ../Third_Party/lua
 LUA_CONFIG := ../../lua-versions.conf
 LUA_SETTINGS := $(OBJ_DIR)/lua-versions.mk
 
-lua-windows:
-	@awk 'BEGIN { print "abi,wireshark,battery" } \
-		{ sub(/\r$$/, ""); sub(/#.*/, "") } \
-		index("," $$3 ",", ",windows,") { \
-			gsub(/\./, "", $$1); \
-			printf "lua%s,%s,%s\n", $$1, $$4, ($$6 == "-" ? "false" : "true"); \
-		}' "$(LUA_CONFIG)"
-
-lua-package:
-	@sh ../../scripts/package-wireshark.sh "$(LUA_PLATFORM)"
-
-# Standalone tooling and cleaning do not need the generated Make settings.
-ifneq ($(filter-out clean clean-obj lua-windows lua-package,$(or $(MAKECMDGOALS),all)),)
+# Cleaning does not need the generated Make settings.
+ifneq ($(filter-out clean clean-obj,$(or $(MAKECMDGOALS),all)),)
 include $(LUA_SETTINGS)
 
 $(LUA_SETTINGS): $(LUA_CONFIG) lua.mk
@@ -39,20 +28,18 @@ $(LUA_SETTINGS): $(LUA_CONFIG) lua.mk
 
 IFLAGS_LUA ?= -I"$(LUA_DIR)/lua-$(LUA_ABI)/include"
 BINARY_OUT_NAME ?= v2gLib_$(LUA_ABI).$(if $(filter windows,$(LUA_PLATFORM)),dll,so)
+LUA_OBJ_DIR = $(OBJ_DIR)/$(LUA_ABI)
 
-# ABI builds share the object directory and must run sequentially.
 all-abis: $(LUA_SETTINGS)
 	@set -e; for abi in $(LUA_ABIS_$(LUA_PLATFORM)); do \
 		$(MAKE) -f $(firstword $(MAKEFILE_LIST)) LUA_ABI=$$abi all; \
 	done
 
-# Make cannot detect changes to the Lua include path. Only this object uses it.
-$(OBJ_DIR)/$(SRC_DIR)/LuaLibV2G.o: force-lua
-force-lua: $(LUA_SETTINGS)
-	$(if $(filter $(LUA_ABIS_$(LUA_PLATFORM)),$(LUA_ABI)),,$(error Unsupported Lua ABI $(LUA_ABI) for $(LUA_PLATFORM)))
+validate-lua:
+	$(if $(filter $(LUA_ABIS_$(LUA_PLATFORM)),$(LUA_ABI)),@:, $(error Unsupported Lua ABI $(LUA_ABI) for $(LUA_PLATFORM)))
 
-prepare_dirs:
+prepare_dirs: validate-lua
 	$(MKDIR) $(BINARY_DIR_OUT)
 endif
 
-.PHONY: lua-windows lua-package all-abis force-lua prepare_dirs
+.PHONY: all-abis validate-lua prepare_dirs

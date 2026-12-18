@@ -12,7 +12,7 @@ OBJ_DIR = obj
 include lua.mk
 
 SOURCE = $(wildcard $(SRC_DIR)/*.cpp)
-OBJECTS = $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(SOURCE))
+OBJECTS = $(patsubst %.cpp,$(LUA_OBJ_DIR)/%.o,$(SOURCE))
 DEPS = $(OBJECTS:.o=.d)
 
 BINARY_DIR_OUT = bin
@@ -46,7 +46,7 @@ for-wireshark: $(LUA_SETTINGS)
 $(BINARY_OUT): prepare_dirs cbv2g res.o $(OBJECTS)
 	$(CC) $(FLAGS_COMMON) $(FLAGS_LIB) $(OBJECTS) $(OBJECTS_CBV2G) -o $(BINARY_OUT) $(IFLAGS) $(LFLAGS) res.o
 
-$(OBJ_DIR)/%.o: %.cpp makefile lua.mk
+$(LUA_OBJ_DIR)/%.o: %.cpp makefile lua.mk
 	$(MKDIR) $(dir $@)
 	$(CC) -c $(FLAGS_COMMON) $< -o $@ $(IFLAGS) $(IFLAGS_CBV2G)
 
