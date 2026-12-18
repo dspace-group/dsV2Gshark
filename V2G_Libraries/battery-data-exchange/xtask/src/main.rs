@@ -3,13 +3,13 @@
 
 use std::env::{self, consts};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const LUA_CONFIG: &str = include_str!("../../../../lua-versions.conf");
 
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
+    let args: Vec<String> = env::args().collect();
 
     let task = match args.get(1).map(String::as_str) {
         Some("check") => check,
@@ -30,21 +30,23 @@ fn main() {
         std::process::exit(1);
     });
     run(Command::new("cargo").args(["fmt", "--all", "--check"]));
-    for LuaBuild { abi, dll, filename } in builds {
-        let target = Path::new("target").join(&abi);
-        task(&lua_cargo(&abi, dll, &target, cross));
+    for build in builds {
+        let cargo = LuaCargo::new(&build, cross);
+        task(&cargo);
         if args[1] == "check" {
             continue;
         }
-        let (prefix, suffix) = (consts::DLL_PREFIX, consts::DLL_SUFFIX);
         let library = if cross {
-            target.join("x86_64-pc-windows-gnu/release/battery_data_exchange.dll")
+            PathBuf::from("target/x86_64-pc-windows-gnu/release/battery_data_exchange.dll")
         } else {
-            target.join(format!("release/{prefix}battery_data_exchange{suffix}"))
+            let (prefix, suffix) = (consts::DLL_PREFIX, consts::DLL_SUFFIX);
+            PathBuf::from(format!(
+                "target/release/{prefix}battery_data_exchange{suffix}"
+            ))
         };
         let dist = Path::new("target/dist");
         fs::create_dir_all(dist).unwrap();
-        fs::copy(library, dist.join(filename)).unwrap();
+        fs::copy(library, dist.join(&build.filename)).unwrap();
     }
 }
 
@@ -61,10 +63,11 @@ fn run(cmd: &mut Command) {
 }
 
 /// Run clippy and unit tests for one Lua version
-fn check(cargo: &dyn Fn(&str) -> Command) {
-    let mut clippy = cargo("clippy");
-    run(clippy.args(["--", "-W", "clippy::pedantic", "-D", "warnings"]));
-    run(cargo("test").arg("--all-targets"));
+fn check(cargo: &LuaCargo) {
+    run(cargo
+        .cmd("clippy")
+        .args(["--", "-W", "clippy::pedantic", "-D", "warnings"]));
+    run(cargo.cmd("test").arg("--all-targets"));
 }
 
 /// Complete CI workflow with
@@ -72,26 +75,17 @@ fn check(cargo: &dyn Fn(&str) -> Command) {
 ///  - unit tests
 ///  - clippy
 ///  - build
-fn ci(cargo: &dyn Fn(&str) -> Command) {
+fn ci(cargo: &LuaCargo) {
     check(cargo);
-    if !cargo("build").arg("--release").status().unwrap().success() {
-        std::process::exit(1);
-    }
+    run(cargo.cmd("build").arg("--release"));
 }
 
 /// Complete CI workflow with cross compilation for Windows
-fn ci_cross_win(cargo: &dyn Fn(&str) -> Command) {
+fn ci_cross_win(cargo: &LuaCargo) {
     check(cargo);
-    if !cargo("build")
-        .arg("--target")
-        .arg("x86_64-pc-windows-gnu")
-        .arg("--release")
-        .status()
-        .unwrap()
-        .success()
-    {
-        std::process::exit(1);
-    }
+    run(cargo
+        .cmd("build")
+        .args(["--target", "x86_64-pc-windows-gnu", "--release"]));
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -145,42 +139,73 @@ fn lua_builds<'a>(
     Ok(builds)
 }
 
-fn lua_cargo(abi: &str, dll: &str, target: &Path, cross: bool) -> impl Fn(&str) -> Command {
-    let ws = std::path::absolute(
-        env::var_os("WIRESHARK_DIR").unwrap_or_else(|| r"C:\Program Files\Wireshark".into()),
-    )
-    .unwrap();
-    // mlua links lua5x.dll by default; MSVC needs an import library for other names.
-    let custom_dll = dll.strip_suffix(".dll").filter(|&name| name != abi);
-    let import = std::path::absolute(target.join("import")).unwrap();
-    if let Some(name) = custom_dll.filter(|_| cfg!(target_env = "msvc")) {
-        fs::create_dir_all(&import).unwrap();
-        run(Command::new("gendef")
-            .current_dir(&import)
-            .arg(ws.join(dll)));
-        let mut dlltool = Command::new("dlltool");
-        dlltool.current_dir(&import).args(["-m", "i386:x86-64"]);
-        run(dlltool.args(["-d", &format!("{name}.def"), "-l", &format!("{name}.lib")]));
+struct LuaCargo {
+    abi: String,
+    wireshark_dir: PathBuf,
+    custom_dll_stem: Option<String>,
+    import_dir: PathBuf,
+    cross: bool,
+}
+
+impl LuaCargo {
+    fn new(build: &LuaBuild<'_>, cross: bool) -> Self {
+        let wireshark_dir = std::path::absolute(
+            env::var_os("WIRESHARK_DIR").unwrap_or_else(|| r"C:\Program Files\Wireshark".into()),
+        )
+        .unwrap();
+        // mlua links lua5x.dll by default; MSVC needs an import library for other names.
+        let custom_dll_stem = build
+            .dll
+            .strip_suffix(".dll")
+            .filter(|&name| name != build.abi)
+            .map(str::to_owned);
+        let import_dir = std::path::absolute(Path::new("target/import").join(&build.abi)).unwrap();
+        if let Some(name) = custom_dll_stem
+            .as_deref()
+            .filter(|_| cfg!(target_env = "msvc"))
+        {
+            fs::create_dir_all(&import_dir).unwrap();
+            run(Command::new("gendef")
+                .current_dir(&import_dir)
+                .arg(wireshark_dir.join(build.dll)));
+            run(Command::new("dlltool").current_dir(&import_dir).args([
+                "-m",
+                "i386:x86-64",
+                "-d",
+                &format!("{name}.def"),
+                "-l",
+                &format!("{name}.lib"),
+            ]));
+        }
+        Self {
+            abi: build.abi.clone(),
+            wireshark_dir,
+            custom_dll_stem,
+            import_dir,
+            cross,
+        }
     }
 
-    move |subcommand| {
+    fn cmd(&self, subcommand: &str) -> Command {
         let mut cmd = Command::new("cargo");
         cmd.arg(subcommand)
             .args(["--locked", "--no-default-features", "--features"])
-            .arg(format!("mlua/{abi}"))
-            .arg("--target-dir")
-            .arg(target);
+            .arg(format!("mlua/{}", self.abi));
         if cfg!(windows) && subcommand == "test" {
             let path = env::var_os("PATH").unwrap_or_default();
-            let paths = std::iter::once(ws.clone()).chain(env::split_paths(&path));
+            let paths = std::iter::once(self.wireshark_dir.clone()).chain(env::split_paths(&path));
             cmd.env("PATH", env::join_paths(paths).unwrap());
         }
-        let cross_build = cross && subcommand == "build";
-        if let Some(stem) = custom_dll.filter(|_| cfg!(windows) || cross_build) {
+        let cross_build = self.cross && subcommand == "build";
+        if let Some(stem) = self
+            .custom_dll_stem
+            .as_deref()
+            .filter(|_| cfg!(windows) || cross_build)
+        {
             let dir = if cfg!(target_env = "msvc") && !cross_build {
-                &import
+                &self.import_dir
             } else {
-                &ws
+                &self.wireshark_dir
             };
             cmd.env("LUA_LIB_NAME", stem).env("LUA_LIB", dir);
         }

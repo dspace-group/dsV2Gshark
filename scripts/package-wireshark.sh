@@ -53,10 +53,17 @@ while IFS='|' read -r version exi battery; do
         continue
     fi
     stage_file "$decoder" "$exi"
+    battery_entry=${battery:-Not supported}
     if [ -n "$battery" ]; then
-        stage_file "$root/V2G_Libraries/battery-data-exchange/target/dist/$battery" "$battery"
+        battery_input=$root/V2G_Libraries/battery-data-exchange/target/dist/$battery
+        if [ -e "$battery_input" ] || [ -L "$battery_input" ]; then
+            stage_file "$battery_input" "$battery"
+        else
+            printf 'Skipping Battery Data Exchange for Lua %s: missing optional decoder input: %s\n' "$version" "$battery_input" >&2
+            battery_entry="Not included"
+        fi
     fi
-    printf '| %s | %s | %s |\n' "$version" "$exi" "${battery:-Not supported}" >> "$readme"
+    printf '| %s | %s | %s |\n' "$version" "$exi" "$battery_entry" >> "$readme"
     decoder_count=$((decoder_count + 1))
 done <<EOF
 $decoders

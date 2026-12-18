@@ -92,6 +92,7 @@ Type: filesandordirs; Name: "{app}\X509CertInfos.dll"
 Type: filesandordirs; Name: "{app}\plugins\v2gmsg_generic.lua"
 Type: filesandordirs; Name: "{app}\plugins\v2gshared.lua"
 Type: filesandordirs; Name: "{app}\plugins\v2gllc.lua"
+Type: filesandordirs; Name: "{app}\battery_data_exchange.dll"
 
 [Code]
 const

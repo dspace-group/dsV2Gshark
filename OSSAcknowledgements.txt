@@ -141,11 +141,6 @@ cbExiGen
 
 The license text of the 'Apache License Version 2.0' can be found in APPENDIX A.
 
-Lua headers
-  URL: https://www.lua.org/
-  The release acknowledgements include the original copyright notices from lua.h.
-  License: MIT license (see APPENDIX A).
-
 Battery Data Exchange decoder - Rust dependencies
   License: MIT license (see APPENDIX A).
   mlua, mlua-sys and mlua_derive (including rlua):
