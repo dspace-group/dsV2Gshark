@@ -19,50 +19,43 @@ function v2gcommon.get_plugins_file_path()
     end
 end
 
-function v2gcommon.load_v2gLib()
-    -- returns v2gLib object or nil if not found
-    local library_module = "luaopen_v2gLib"
-    local library_base_file = "v2gLib"
-    local library_file
-    if _VERSION == "Lua 5.1" then
-        library_file = library_base_file .. "_51"
-    elseif _VERSION == "Lua 5.2" then
-        library_file = library_base_file .. "_52"
-    elseif _VERSION == "Lua 5.3" then
-        library_file = library_base_file .. "_53"
-    elseif _VERSION == "Lua 5.4" then
-        library_file = library_base_file .. "_54"
-    end
-    if v2gcommon.is_windows() == false then
-        library_file = library_file .. ".so"
-        library_base_file = library_base_file .. ".so"
-    end
+function v2gcommon.get_lua_abi_suffix()
+    -- e.g. "54" for "Lua 5.4", used in the library file names
+    local major, minor = _VERSION:match("^Lua (%d+)%.(%d+)$")
+    return major and (major .. minor) or nil
+end
 
+function v2gcommon.get_library_extension()
+    return v2gcommon.is_windows() and ".dll" or ".so"
+end
+
+function v2gcommon.find_loader(file_names, entry_point)
+    -- returns the loader of the first library found in the Wireshark or plugin directory
     local plugins_path = v2gcommon.get_plugins_file_path()
-    local lib_path_candidates = {
-        library_file,
-        plugins_path .. library_file,
-        plugins_path .. "../" .. library_file,
-        library_base_file,
-        plugins_path .. library_base_file,
-        plugins_path .. "../" .. library_base_file
-    }
-
-    local v2g_lib
-    for _, path in ipairs(lib_path_candidates) do
-        v2g_lib = package.loadlib(path, library_module)
-        if v2g_lib then
-            break
+    for _, file_name in ipairs(file_names) do
+        for _, path in ipairs({file_name, plugins_path .. file_name, plugins_path .. "../" .. file_name}) do
+            local loader = package.loadlib(path, entry_point)
+            if loader then
+                return loader
+            end
         end
     end
-    if not v2g_lib then
+    return nil
+end
+
+function v2gcommon.load_v2gLib()
+    -- returns v2gLib object or nil if not found
+    local suffix = v2gcommon.get_lua_abi_suffix()
+    local ext = v2gcommon.get_library_extension()
+    local loader = suffix and v2gcommon.find_loader(
+        {"v2gLib_" .. suffix .. ext, "v2gLib" .. ext}, "luaopen_v2gLib")
+    if not loader then
         print("Could not find V2G Library!")
         return nil
-    else
-        v2g_lib = v2g_lib()
-        v2g_lib.initValidator()
-        return v2g_lib
     end
+    local v2g_lib = loader()
+    v2g_lib.initValidator()
+    return v2g_lib
 end
 
 -- verify tshark/wireshark version is compatible

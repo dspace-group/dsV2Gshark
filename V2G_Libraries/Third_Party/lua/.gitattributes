@@ -1,0 +1,2 @@
+*.h -text
+*.sh text eol=lf

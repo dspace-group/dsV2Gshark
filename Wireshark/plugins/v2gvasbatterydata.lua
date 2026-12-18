@@ -16,8 +16,6 @@ local p_vasbatterydata_info = {
 }
 set_plugin_info(p_vasbatterydata_info)
 
-local min_wireshark_version = "4.4.0" -- battery data lib is built for Lua 5.4
-
 -- Diagnostics
 local f_diag = ProtoField.string("v2gvasbatterydata.diag", "Diagnostics")
 local f_diag_bytes = ProtoField.string("v2gvasbatterydata.diag.bytes", "Raw Bytes")
@@ -81,16 +79,18 @@ local ef_error_diagnostic =
 p_vasbatterydata.experts = {ef_error_plugin, ef_warning_decoder, ef_error_diagnostic, ef_warning_diagnostic}
 
 local function load_decoder_lib()
-    local so_path = v2gcommon.get_plugins_file_path() .. "../battery_data_exchange"
-    if not v2gcommon.is_windows() then
-        so_path = so_path .. ".so"
-    end
-    local ok_loader, loader = pcall(package.loadlib, so_path, "luaopen_battery_data_exchange")
-    if not ok_loader or not loader then
-        return nil, ("Failed to load 'battery_data_exchange' from '%s'"):format(so_path)
+    local suffix = v2gcommon.get_lua_abi_suffix()
+    local ext = v2gcommon.get_library_extension()
+    local loader = suffix and v2gcommon.find_loader(
+        {"battery_data_exchange_" .. suffix .. ext, "battery_data_exchange" .. ext}, "luaopen_battery_data_exchange")
+    if not loader then
+        return nil, "Battery Data Exchange library not found for " .. _VERSION
     end
     local ok_lib, lib = pcall(loader)
-    if not ok_lib or type(lib) ~= "table" then
+    if not ok_lib then
+        return nil, "Failed to initialize Battery Data Exchange library: " .. tostring(lib)
+    end
+    if type(lib) ~= "table" then
         return nil, "Loaded module initializer returned no library table"
     end
     if type(lib.decode) ~= "function" then
@@ -179,12 +179,6 @@ local function make_warning_dissector(warning_text)
     end
 end
 
-if v2gcommon.check_version(min_wireshark_version) == false then
-    p_vasbatterydata.dissector =
-        make_warning_dissector(("Wireshark >= %s required to decode V2G Battery Data"):format(min_wireshark_version))
-    return
-end
-
 local battery_data_lib, load_err = load_decoder_lib()
 if not battery_data_lib then
     p_vasbatterydata.dissector = make_warning_dissector("Battery Data decoder not available: " .. tostring(load_err))
@@ -224,7 +218,7 @@ function p_vasbatterydata.dissector(buf, pinfo, root)
     -- Diagnostics
     local diagtree = subtree:add(f_diag, "")
     diagtree:set_text("[Diagnostics]")
-    diagtree:add(f_diag_bytes, "0x" .. buf(0, consumed))
+    diagtree:add(f_diag_bytes, "0x" .. buf(0, consumed):bytes():tohex(true))
     diagtree:add(f_diag_consumed_bytes, string.format("%d/%d", consumed, buflen))
     diagtree:add(f_diag_decode_result, tostring(decoded.decode_outcome or "unknown"))
     add_diagnostic_messages(diagtree, pinfo, decoded.diagnostics, f_diag_msg)

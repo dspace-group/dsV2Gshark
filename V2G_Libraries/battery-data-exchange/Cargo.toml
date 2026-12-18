@@ -22,8 +22,11 @@ crate-type = ["cdylib"]
 [profile.release]
 lto = true
 
+[features]
+default = ["mlua/lua55"]
+
 [dependencies]
-mlua = { version = "0.11", features = ["lua54", "module"] }
+mlua = { version = "0.11.6", features = ["module"] }
 nom = "8.0.0"
 num-derive = "0.4.2"
 num-traits = "0.2.19"

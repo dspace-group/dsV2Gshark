@@ -1,6 +1,7 @@
 // DO NOT CHANGE VERSION HERE! Run update_version.bat
 #define AppVer "2.0.1"
 #define AppId "dsV2Gshark"
+#define ReleaseDir "..\dist\windows"
 #define Timestamp GetDateTimeString('yymmdd_hhnnss', '', '')
 
 // plugin uninstaller is started if installed version is below this
@@ -61,16 +62,16 @@ Name: "profile/colorfilters"; Description: "Coloring rules for V2G messages"; Ty
 Name: "profile/iograph"; Description: "Wireshark I/O Graphs for V2G messages"; Types: full
 
 [Files]
-Source: "..\Wireshark\plugins\v2gcommon.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs; Components: plugin/dissectors
-Source: "..\Wireshark\plugins\v2gmsg.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs; Components: plugin/dissectors
-Source: "..\Wireshark\plugins\v2gtp.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs; Components: plugin/dissectors
-Source: "..\Wireshark\plugins\v2gsdp.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs; Components: plugin/dissectors
-Source: "..\Wireshark\plugins\v2gtlssecret.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs; Components: plugin/autodecrypt
-Source: "..\Wireshark\plugins\v2ghpscs.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs; Components: plugin/hpav_v2g_diagnostic
-Source: "..\Wireshark\v2gLib*.dll"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs; Components: plugin/decoder
-Source: "..\Wireshark\plugins\v2gvasbatterydata.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs; Components: plugin/battery_data_exchange
-Source: "..\Wireshark\battery_data_exchange.dll"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs; Components: plugin/battery_data_exchange
-Source: "..\Wireshark\plugins\v2gexamples.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion recursesubdirs; Components: examples
+Source: "{#ReleaseDir}\plugins\v2gcommon.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion; Components: plugin/dissectors
+Source: "{#ReleaseDir}\plugins\v2gmsg.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion; Components: plugin/dissectors
+Source: "{#ReleaseDir}\plugins\v2gtp.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion; Components: plugin/dissectors
+Source: "{#ReleaseDir}\plugins\v2gsdp.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion; Components: plugin/dissectors
+Source: "{#ReleaseDir}\plugins\v2gtlssecret.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion; Components: plugin/autodecrypt
+Source: "{#ReleaseDir}\plugins\v2ghpscs.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion; Components: plugin/hpav_v2g_diagnostic
+Source: "{#ReleaseDir}\v2gLib_*.dll"; DestDir: "{app}"; Flags: ignoreversion; Components: plugin/decoder
+Source: "{#ReleaseDir}\plugins\v2gvasbatterydata.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion; Components: plugin/battery_data_exchange
+Source: "{#ReleaseDir}\battery_data_exchange*.dll"; DestDir: "{app}"; Flags: ignoreversion; Components: plugin/battery_data_exchange
+Source: "{#ReleaseDir}\plugins\v2gexamples.lua"; DestDir: "{app}\plugins"; Flags: ignoreversion; Components: examples
 Source: "..\Wireshark\dsV2Gshark_examples\*.pcap"; DestDir: "{app}\dsV2Gshark_examples"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist; Components: examples
 Source: "..\Wireshark\dsV2Gshark_examples\*.pcapng"; DestDir: "{app}\dsV2Gshark_examples"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist; Components: examples
 Source: "..\Wireshark\dsV2Gshark_examples\README.md"; DestDir: "{app}\dsV2Gshark_examples"; Flags: ignoreversion recursesubdirs; Components: examples
@@ -79,8 +80,8 @@ Source: "..\Wireshark\profiles\dsV2Gshark\recent"; DestDir: "{app}\profiles\dsV2
 Source: "..\Wireshark\profiles\dsV2Gshark\dfilter_buttons"; DestDir: "{app}\profiles\dsV2Gshark\"; Flags: ignoreversion; Components: profile/buttons
 Source: "..\Wireshark\profiles\dsV2Gshark\io_graphs"; DestDir: "{app}\profiles\dsV2Gshark\"; Flags: ignoreversion; Components: profile/iograph
 Source: "..\Wireshark\profiles\dsV2Gshark\colorfilters"; DestDir: "{app}\profiles\dsV2Gshark\"; Flags: ignoreversion; Components: profile/colorfilters
-Source: "..\LICENSE"; DestDir: "{app}"; DestName: "dsV2Gshark_LICENSE.txt"; Flags: ignoreversion;
-Source: "..\OSSAcknowledgements.txt"; DestDir: "{app}"; DestName: "dsV2Gshark_OSSAcknowledgements.txt"; Flags: ignoreversion recursesubdirs;
+Source: "{#ReleaseDir}\dsV2Gshark_LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion;
+Source: "{#ReleaseDir}\dsV2Gshark_OSSAcknowledgements.txt"; DestDir: "{app}"; Flags: ignoreversion;
 Source: "dsV2Gshark_README.txt"; DestDir: "{app}"; DestName: "dsV2Gshark_README.txt"; Flags: ignoreversion;
 
 [InstallDelete]
@@ -91,6 +92,7 @@ Type: filesandordirs; Name: "{app}\X509CertInfos.dll"
 Type: filesandordirs; Name: "{app}\plugins\v2gmsg_generic.lua"
 Type: filesandordirs; Name: "{app}\plugins\v2gshared.lua"
 Type: filesandordirs; Name: "{app}\plugins\v2gllc.lua"
+Type: filesandordirs; Name: "{app}\battery_data_exchange.dll"
 
 [Code]
 const

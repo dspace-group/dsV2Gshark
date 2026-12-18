@@ -3,3 +3,4 @@ bin
 *.o
 *.d
 scripts/XSDs
+obj/
