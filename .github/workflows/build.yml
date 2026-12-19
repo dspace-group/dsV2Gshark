@@ -45,14 +45,53 @@ jobs:
             Pop-Location
           }
 
+          # Keep the last (newest) Wireshark for the decoding check
+          if ($entry -eq $versions[-1]) { break }
           choco uninstall wireshark -y
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+
+    - name: Check zlib DLL imports for Lua 5.5
+      working-directory: ./V2G_Libraries/v2gLib
+      run: |
+        # A direct call can pass a smoke test and still overflow at another DLL load address.
+        $imports = nm -u ./obj/55/src/Utils.o
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        foreach ($symbol in 'inflateInit_', 'inflate', 'inflateEnd') {
+          if (!($imports -match ("\b__imp_" + $symbol + '$'))) {
+            throw "Expected a DLL import for $symbol"
+          }
         }
 
     - name: Stage the Windows package and build the installer
       run: Build_Installer.bat
       shell: cmd
       working-directory: ./Installer
+
+    - name: Check EXI, Battery Data and TLS decoding with the newest Wireshark
+      run: |
+        $ws = "$env:ProgramFiles\Wireshark"
+        Copy-Item ./dist/windows/*.dll $ws
+        Copy-Item ./dist/windows/plugins/*.lua "$ws\plugins"
+        $capture = './Wireshark/dsV2Gshark_examples/ISO-2_DC_BatteryDataExchange_DS5366_RiseV2G.pcapng'
+        $decoded = & "$ws\tshark.exe" -r $capture -T fields -e v2gmsg.msgname -e v2gvasbatterydata.field.value.soc
+        if ($LASTEXITCODE -or !($decoded -match '^SessionSetupReq\s') -or !($decoded -match '^\s+50$')) {
+          throw 'Expected SessionSetupReq and battery SoC in the example capture'
+        }
+        $env:TEMP = (New-Item -ItemType Directory "$env:RUNNER_TEMP\v2g-tls").FullName
+        $env:WIRESHARK_CONFIG_DIR = "$env:TEMP\Wireshark"
+        New-Item -ItemType Directory $env:WIRESHARK_CONFIG_DIR | Out-Null
+        $capture = './Wireshark/dsV2Gshark_examples/ISO-20_TLS13_DC_DS5366_Josev.pcapng'
+        # The first pass writes the disclosed keys. Check both passes for Lua errors.
+        foreach ($pass in 1, 2) {
+          $decoded = & "$ws\tshark.exe" -r $capture -Y '_ws.lua.error or v2gmsg.xml' -T fields -e _ws.lua.error -e v2gmsg.msgname
+          if ($LASTEXITCODE -or ($decoded -match '^\S')) {
+            throw "TLS dissection failed on pass $pass"
+          }
+        }
+        if (!($decoded -match '^\tSessionSetupReq$')) {
+          throw 'Expected decrypted SessionSetupReq in the TLS 1.3 capture'
+        }
 
     - name: Upload Win64 Installer
       uses: actions/upload-artifact@v4
