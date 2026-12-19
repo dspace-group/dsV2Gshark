@@ -184,10 +184,9 @@ local v2gtlssecret_dissector = function(buf, pinfo, root)
                 file:close(file)
 
                 -- start TLS dissector again to decrypt application data
+                -- (GUI only, TShark has to read the capture a second time)
                 if gui_enabled() then
                     redissect_packets()
-                else
-                    reload_lua_plugins()
                 end
             end
         end
