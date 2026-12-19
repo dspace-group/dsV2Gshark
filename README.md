@@ -99,7 +99,7 @@ Precompiled archives are available at [GitHub Releases](https://github.com/dspac
    - All platforms: GNU Make and the standard shell utilities (`sh`, `awk`, and core utilities).
    - Windows: 64-bit Wireshark, MinGW-w64 (`gcc`, `g++`, `windres`) and Git Bash utilities.
    - Linux / WSL: `sudo apt install make gcc g++` (or equivalent for your distro).
-   - macOS: Xcode command line tools and `brew install gnutls`.
+   - macOS: Xcode command line tools. v2gLib uses Lua and GnuTLS of Wireshark at runtime.
 2. Build the v2g library from `V2G_Libraries/v2gLib`
    - Windows: `.\build_for_ws.bat "C:\Program Files\Wireshark"`
    - Linux: `sh ./build_all_linux.sh`

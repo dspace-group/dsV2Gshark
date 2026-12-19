@@ -15,8 +15,8 @@ BINARY_DIR_OUT = bin
 BINARY_OUT = $(BINARY_DIR_OUT)/$(BINARY_OUT_NAME)
 
 FLAGS_COMMON = -Wall -O3 -MP -MD -fPIC
-# Resolve Lua symbols from Wireshark, not a second Lua runtime from Homebrew.
-FLAGS_LIB = -shared -undefined dynamic_lookup -L/opt/homebrew/lib -lgnutls -lz -lxml2
+# Resolve Lua and GnuTLS from the Wireshark process instead of loading second copies
+FLAGS_LIB = -shared -undefined dynamic_lookup -lz -lxml2
 
 IFLAGS = $(IFLAGS_LUA) -I"../Third_Party/zlib/include" -I"../Third_Party/libxml2/include/libxml2" -I"../Third_Party/GnuTLS/include"
 

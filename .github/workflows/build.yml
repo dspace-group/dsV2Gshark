@@ -113,9 +113,7 @@ jobs:
 
     - name: Build v2gLib
       working-directory: ./V2G_Libraries/v2gLib
-      run: |
-        brew install gnutls
-        sh ./build_macos.sh
+      run: sh ./build_macos.sh
 
     - name: Build battery-data-exchange
       working-directory: ./V2G_Libraries/battery-data-exchange
