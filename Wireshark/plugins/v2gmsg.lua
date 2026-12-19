@@ -285,7 +285,7 @@ local function add_xml_table_to_tree(xml_table, tree_out, dissector_field, pinfo
                 if
                     pcall(
                         function()
-                            appendix = string.format(": %s %s", tostring(calc_value):gsub(",", "."), unit)
+                            appendix = string.format(": %s %s", ("%.14g"):format(calc_value):gsub(",", "."), unit)
                         end
                     ) == false
                 then
@@ -295,7 +295,7 @@ local function add_xml_table_to_tree(xml_table, tree_out, dissector_field, pinfo
                 new_element:append_text(appendix)
             end
         else
-            new_element:append_text(": " .. tostring(calc_value):gsub(",", "."))
+            new_element:append_text(": " .. ("%.14g"):format(calc_value):gsub(",", "."))
         end
     end
 

@@ -219,6 +219,7 @@ local function dissect_cp_state_ind(buf, pinfo, root, freq, dutycycle, voltage, 
 
     local ac_max_current = get_ac_max_current(dutycycle)
     if ac_max_current ~= -1 then
+        ac_max_current = ("%.14g"):format(ac_max_current)
         subtree:add(f_acmax, ac_max_current):append_text("A")
         pinfo.cols.info = "CP State: " .. cp_state .. " [AC max current: " .. ac_max_current .. "A]"
     else
