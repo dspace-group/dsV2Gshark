@@ -25,6 +25,7 @@ This Wireshark plugin allows to analyze and decode packets between electric vehi
     - Live TLS decryption <small>(requires secret disclosure)</small>
     - Extended charging diagnostics via HomePlug AV packets for sniffer and debug packets
         - support of dSPACE SCS diagnostic packets
+        - CM_VALIDATE.REQ Info column shows Step 1 for unicast and Step 2 for broadcast destinations
     - Validation of Battery Data Exchange Protocol data format
 - Automatic schema detection
     - Detect schema automatically in case of missing SDP or SAP

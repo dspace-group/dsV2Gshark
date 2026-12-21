@@ -39,6 +39,7 @@ local f_src_mac = ProtoField.ether("homeplug-scs.src_mac", "Source Mac")
 p_hpav_scs.fields = {f_freq, f_dutycycle, f_voltage, f_cpstate, f_acmax, f_info, f_version, f_attenuation, f_attenuation_groups, f_src_mac}
 
 local fe_eth_src = v2gcommon.try_create_field("eth.src")
+local fe_eth_dst = v2gcommon.try_create_field("eth.dst")
 local fe_hp_mmtype = v2gcommon.try_create_field("homeplug_av.mmhdr.mmtype")
 local fe_cm_atten_groups = v2gcommon.try_create_field("homeplug_av.gp.cm_atten_profile_ind.groups_count")
 local fe_cm_atten_aag = v2gcommon.try_create_field("homeplug_av.gp.cm_atten_profile_ind.aag")
@@ -165,11 +166,29 @@ end
 
 local function is_cm_atten_profile_ind(buf)
     -- CM_ATTEN_PROFILE.IND (0x6086)
-    if buf:len() < 4 then
-        return false
+    return buf:len() >= 4 and buf(1, 2):le_uint() == 0x6086
+end
+
+local function is_cm_validate_req(buf)
+    -- CM_VALIDATE.REQ (0x6078)
+    return buf:len() >= 4 and buf(1, 2):le_uint() == 0x6078
+end
+
+local function get_cm_validate_step(destination)
+    if not destination or destination:len() ~= 6 then
+        return
     end
-    local mac_mme_type = buf(1, 2):le_uint()
-    return mac_mme_type == 0x6086
+    if destination(0, 3):uint() == 0xffffff and destination(3, 3):uint() == 0xffffff then
+        return 2
+    elseif destination(0, 1):uint() % 2 == 0 then
+        return 1
+    end
+end
+
+local function update_cm_validate_info(pinfo, step)
+    if step then
+        pinfo.cols.info:append(", Step " .. step)
+    end
 end
 
 local function is_dSPACE_scs_diag_packet(buf)
@@ -187,7 +206,8 @@ local function needs_dissection(buf)
             is_spidcom_cp_packet(buf) or
             is_qualcomm_atten_char(buf) or
             is_dSPACE_scs_diag_packet(buf) or
-            is_cm_atten_profile_ind(buf)
+            is_cm_atten_profile_ind(buf) or
+            is_cm_validate_req(buf)
 end
 
 local function dissect_cp_state_ind(buf, pinfo, root, freq, dutycycle, voltage, result)
@@ -385,6 +405,11 @@ function p_hpav_scs.dissector(buf, pinfo, root)
         processed_data = hpav_dissector:call(buf, pinfo, root)
     end
 
+    if is_cm_validate_req(buf) then
+        local dst = fe_eth_dst and fe_eth_dst()
+        update_cm_validate_info(pinfo, get_cm_validate_step(dst and dst.range))
+    end
+
     -- store MACs for 'Role' column
     if fe_eth_src and fe_hp_mmtype then
         local mac_src = fe_eth_src()
@@ -413,6 +438,8 @@ local heuristic_hpav_dissector = function(buf, pinfo, root)
         return 0
     end
 
+    local destination = buf(0, 6)
+
     -- check eth type
     local vlan_id = nil
     local bytes_to_skip = 0
@@ -435,6 +462,18 @@ local heuristic_hpav_dissector = function(buf, pinfo, root)
         return 0
     end
 
+    local hpav_dissector, validate_step
+    if is_cm_validate_req(buf) then
+        validate_step = get_cm_validate_step(destination)
+        if not validate_step then
+            return 0
+        end
+        hpav_dissector = Dissector.get("homeplug-av")
+        if not hpav_dissector then
+            return 0
+        end
+    end
+
     -- fake Eth layer
     local eth_tree = root:add(
         "Ethernet II,",
@@ -449,6 +488,12 @@ local heuristic_hpav_dissector = function(buf, pinfo, root)
     if vlan_id ~= nil then
         local vlan_tree = root:add("802.1Q Virtual LAN, (...), ID:", vlan_id)
         vlan_tree:add("[ Note:", "Default VLAN dissection skipped for this packet! For more details, update to Wireshark 4.x or deactivate homeplug-scs (Ctrl+Shift+E) ]")
+    end
+
+    if hpav_dissector then
+        hpav_dissector:call(buf, pinfo, root)
+        update_cm_validate_info(pinfo, validate_step)
+        return buf:len()
     end
 
     return dissect_hpav_scs(buf, pinfo, root)
