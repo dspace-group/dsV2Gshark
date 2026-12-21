@@ -1,0 +1,50 @@
+[
+  {
+    "BatteryDataExchange Warning": {
+      "filter": "v2gvasbatterydata and _ws.expert.severity >= \"Warning\"",
+      "foreground": "#d40000",
+      "background": "#acd5a7",
+      "enabled": true
+    }
+  },
+  {
+    "BatteryDataExchange Default": {
+      "filter": "v2gvasbatterydata",
+      "foreground": "#000000",
+      "background": "#acd5a7",
+      "enabled": true
+    }
+  },
+  {
+    "Homeplug": {
+      "filter": "homeplug-av or homeplug-scs",
+      "foreground": "#ffffff",
+      "background": "#666666",
+      "enabled": true
+    }
+  },
+  {
+    "V2G Warning": {
+      "filter": "v2gtp and _ws.expert.severity >= \"Warning\"",
+      "foreground": "#d40000",
+      "background": "#cdffc9",
+      "enabled": true
+    }
+  },
+  {
+    "V2G Default": {
+      "filter": "v2gtp",
+      "foreground": "#000000",
+      "background": "#cdffc9",
+      "enabled": true
+    }
+  },
+  {
+    "V2G TLS Secret": {
+      "filter": "v2gtlssecret",
+      "foreground": "#ffffff",
+      "background": "#007308",
+      "enabled": true
+    }
+  }
+]

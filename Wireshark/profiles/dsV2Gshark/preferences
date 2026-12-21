@@ -14,6 +14,7 @@ gui.column.format:
 	"VLAN", "%Cus:vlan.id:0:R",
 	"Info", "%i"
 gui.show_file_load_time.enabled: TRUE
+gui.qt.font_name: Consolas,10,-1,5,50,0,0,0,0,0
 
 json.compact_form: TRUE
 json.raw_form: FALSE

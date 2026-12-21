@@ -196,7 +196,7 @@ local function v2gtp_pdu_dissect(buf, pinfo, root)
             pinfo.private["Schema"] = "urn:iso:std:iso:15118:-20:CommonMessages"
             return Dissector.get("v2gmsg"):call(buf(V2GTP_HDR_LENGTH):tvb(), pinfo, root)
         else
-            pinfo.cols.info = "Unknown or unsupported V2GTP message. Type 0x" .. buf(2, 2)
+            pinfo.cols.info = string.format("Unknown or unsupported V2GTP message. Type 0x%04x", p_type_num)
             return 0
         end
     end
@@ -206,7 +206,7 @@ end
 local v2gtp_dissector = function(buf, pinfo, root)
     -- plausibility checks
     if buf:len() < V2GTP_HDR_LENGTH then return 0 end
-    if tostring(buf(0, 2)) ~= "01fe" then return 0 end
+    if buf(0, 2):uint() ~= 0x01fe then return 0 end
 
     -- if above TCP we need to assemble the PDU
     if pinfo.port_type == 2 then

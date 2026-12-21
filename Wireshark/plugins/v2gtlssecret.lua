@@ -116,12 +116,6 @@ local v2gtlssecret_dissector = function(buf, pinfo, root)
         return buf:len()
     end
 
-    -- check if path to 'keylog_file' is not set, use default path defined in this script
-    if get_preference("tls.keylog_file") == "" then
-        set_preference("tls.keylog_file", tls_secret_path)
-        apply_preferences()
-    end
-
     -- write TLS secret only once and restart dissector once
     local already_visited = false
     for _, v in ipairs(frame_numbers) do
@@ -184,10 +178,9 @@ local v2gtlssecret_dissector = function(buf, pinfo, root)
                 file:close(file)
 
                 -- start TLS dissector again to decrypt application data
+                -- (GUI only, TShark has to read the capture a second time)
                 if gui_enabled() then
                     redissect_packets()
-                else
-                    reload_lua_plugins()
                 end
             end
         end
@@ -202,5 +195,10 @@ end
 -- initialization routine
 function p_v2gtlssecret.init()
     frame_numbers = {}
+    -- if 'keylog_file' is not set, use the default path defined in this script. Set it on every start
+    -- instead of saving it with apply_preferences(), which crashes Wireshark 5 on macOS.
+    if v2gcommon.check_version(min_wireshark_version) and get_preference("tls.keylog_file") == "" then
+        set_preference("tls.keylog_file", tls_secret_path)
+    end
 end
 p_v2gtlssecret:register_heuristic("udp", v2gtlssecret_dissector)
