@@ -80,6 +80,7 @@ Source: "..\Wireshark\profiles\dsV2Gshark\recent"; DestDir: "{app}\profiles\dsV2
 Source: "..\Wireshark\profiles\dsV2Gshark\dfilter_buttons"; DestDir: "{app}\profiles\dsV2Gshark\"; Flags: ignoreversion; Components: profile/buttons
 Source: "..\Wireshark\profiles\dsV2Gshark\io_graphs"; DestDir: "{app}\profiles\dsV2Gshark\"; Flags: ignoreversion; Components: profile/iograph
 Source: "..\Wireshark\profiles\dsV2Gshark\colorfilters"; DestDir: "{app}\profiles\dsV2Gshark\"; Flags: ignoreversion; Components: profile/colorfilters
+Source: "..\Wireshark\profiles\dsV2Gshark\coloring_rules.jsonc"; DestDir: "{app}\profiles\dsV2Gshark\"; Flags: ignoreversion; Components: profile/colorfilters
 Source: "{#ReleaseDir}\dsV2Gshark_LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion;
 Source: "{#ReleaseDir}\dsV2Gshark_OSSAcknowledgements.txt"; DestDir: "{app}"; Flags: ignoreversion;
 Source: "dsV2Gshark_README.txt"; DestDir: "{app}"; DestName: "dsV2Gshark_README.txt"; Flags: ignoreversion;
