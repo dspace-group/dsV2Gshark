@@ -1,5 +1,5 @@
 // DO NOT CHANGE VERSION HERE! Run update_version.bat
-#define AppVer "2.0.1"
+#define AppVer "2.1.0"
 #define AppId "dsV2Gshark"
 #define ReleaseDir "..\dist\windows"
 #define Timestamp GetDateTimeString('yymmdd_hhnnss', '', '')
