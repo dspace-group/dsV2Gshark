@@ -92,6 +92,36 @@ local values_to_plot = {
     "RemainingTimeToMinimumSOC",
     "RemainingTimeToTargetSOC",
     "RemainingTimeToMaximumSOC",
+    -- ISO20 DER (Amendment 1) - ChargeLoop Req (EV -> EVSE)
+    "EVPresentReactivePower",
+    "EVPresentReactivePower_L2",
+    "EVPresentReactivePower_L3",
+    "EVPresentFrequency",
+    "EVMaximumDischargePower",
+    "EVMaximumDischargePower_L2",
+    "EVMaximumDischargePower_L3",
+    "EVMinimumDischargePower",
+    "EVMinimumDischargePower_L2",
+    "EVMinimumDischargePower_L3",
+    -- ISO20 DER (Amendment 1) - ChargeLoop Res (EVSE -> EV)
+    "EVSETargetActivePower",
+    "EVSETargetActivePower_L2",
+    "EVSETargetActivePower_L3",
+    "EVSETargetReactivePower",
+    "EVSETargetReactivePower_L2",
+    "EVSETargetReactivePower_L3",
+    "EVSETargetFrequency",
+    "EVSEMaximumDischargePower",
+    "EVSEMaximumDischargePower_L2",
+    "EVSEMaximumDischargePower_L3",
+    "EVSEMinimumDischargePower",
+    "EVSEMinimumDischargePower_L2",
+    "EVSEMinimumDischargePower_L3",
+    -- ISO20 DER (Amendment 1) - CPD Res
+    "EVSENominalFrequency",
+    -- ISO20 DER (Amendment 1) - DER status (raw uint)
+    "DERAlarmStatus",
+    "EnabledModes",
 }
 local f_plot_fields = {} -- maps value name to iograph-field
 for _, value in pairs(values_to_plot) do
@@ -121,6 +151,8 @@ schema_namespace_to_schema_ID["urn:iso:std:iso:15118:-20:DC"] = "ISO-20 DC"
 schema_namespace_to_schema_ID["urn:iso:std:iso:15118:-20:AC"] = "ISO-20 AC"
 schema_namespace_to_schema_ID["urn:iso:std:iso:15118:-20:ACDP"] = "ISO-20 ACDP"
 schema_namespace_to_schema_ID["urn:iso:std:iso:15118:-20:WPT"] = "ISO-20 WPT"
+schema_namespace_to_schema_ID["urn:iso:std:iso:15118:-20:AC-DER-IEC"] = "ISO-20 AC-DER-IEC"
+schema_namespace_to_schema_ID["urn:iso:std:iso:15118:-20:AC-DER-SAE"] = "ISO-20 AC-DER-SAE"
 
 -- reset everything on init (e.g., if new pcap is opened on same instance)
 function p_v2gmsg.init()
@@ -305,7 +337,10 @@ local function add_xml_table_to_tree(xml_table, tree_out, dissector_field, pinfo
             if calc_value ~= nil then
                 tree_out:add(field, calc_value).hidden = true
             else
-                tree_out:add(field, xml_table.value).hidden = true
+                local raw_num = tonumber(xml_table.value)
+                if raw_num ~= nil then
+                    tree_out:add(field, raw_num).hidden = true
+                end
             end
             break
         end
@@ -328,16 +363,22 @@ local function parse_XML(xml_string)
     local xml_table = {name = "root", attributes = "", parent = nil, children = {}, value = ""}
     local current_element = xml_table
 
-    for op, tag, attr, unary, val in string.gmatch(xml_string:gsub("\n", ""), "<(%/?)([%w_:-]+)(.-)(%/?)>([^<]*)") do
+    for op, tag, attr, unary, val in string.gmatch(xml_string:gsub("\n", ""), "<(%/?)([%w_:{}%.%-]+)(.-)(%/?)>([^<]*)") do
         if op == "/" then
             -- close the current element
             current_element = current_element.parent
         else
             -- cut prefix from element name
             local clean_name = tag
-            local prefix_at = tag:find(":")
-            if prefix_at ~= nil then
-                clean_name = tag:sub(prefix_at + 1)
+            -- handle {namespace}element format (ISO 15118-20 / DER)
+            local brace_end = tag:find("}")
+            if brace_end ~= nil then
+                clean_name = tag:sub(brace_end + 1)
+            else
+                local prefix_at = tag:find(":")
+                if prefix_at ~= nil then
+                    clean_name = tag:sub(prefix_at + 1)
+                end
             end
 
             -- create new element

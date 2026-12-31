@@ -51,6 +51,8 @@ class Decoder
         NAMESPACE_ISO_20_DC,
         NAMESPACE_ISO_20_ACDP,
         NAMESPACE_ISO_20_WPT};
+    // DER schemas are NOT in auto-detect — their V2GTP payload types (0x8010/0x8011)
+    // provide the schema directly, so they use the explicit decode path in decode_message().
     const int AUTODECODER_NAMESPACES_INDEX_20_GROUP = 3;
 
     int autodecoder_last_index_used = 0;

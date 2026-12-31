@@ -39,7 +39,10 @@ local I20_AC = 32771
 local I20_DC = 32772
 local I20_ACDP = 32773
 local I20_WPT = 32774
--- 32775 - 33024 reserved
+-- 32775 - 32783 reserved
+local I20_DER_IEC = 32784 -- 0x8010, ISO 15118-20 Amendment 1
+local I20_DER_SAE = 32785 -- 0x8011, ISO 15118-20 Amendment 1
+-- 32786 - 33024 reserved
 local I20_SCHEDULE_RENEG = 33025 -- Note: not tested yet. ISO-20 support is expirimental in this version!
 local I20_METER_CONF = 33026 -- Note: not tested yet. ISO-20 support is expirimental in this version!
 local I20_ACDP_SYS_STATUS = 33027 -- Note: not tested yet. ISO-20 support is expirimental in this version!
@@ -59,6 +62,8 @@ local payload_types = {
     [I20_DC] = "ISO 15118-20 Main DC",
     [I20_ACDP] = "ISO 15118-20 ACDP",
     [I20_WPT] = "ISO 15118-20 WPT",
+    [I20_DER_IEC] = "ISO 15118-20 AC-DER-IEC",
+    [I20_DER_SAE] = "ISO 15118-20 AC-DER-SAE",
     [I20_SCHEDULE_RENEG] = "ISO 15118-20 Schedule Renegotiation", -- 0x8101
     [I20_METER_CONF] = "ISO 15118-20 Metering Confirmation",
     [I20_ACDP_SYS_STATUS] = "ISO 15118-20 ACDP System Status",
@@ -160,6 +165,12 @@ local function v2gtp_pdu_dissect(buf, pinfo, root)
             return Dissector.get("v2gmsg"):call(buf(V2GTP_HDR_LENGTH):tvb(), pinfo, root)
         elseif p_type_num == I20_WPT then
             pinfo.private["Schema"] = "urn:iso:std:iso:15118:-20:WPT"
+            return Dissector.get("v2gmsg"):call(buf(V2GTP_HDR_LENGTH):tvb(), pinfo, root)
+        elseif p_type_num == I20_DER_IEC then
+            pinfo.private["Schema"] = "urn:iso:std:iso:15118:-20:AC-DER-IEC"
+            return Dissector.get("v2gmsg"):call(buf(V2GTP_HDR_LENGTH):tvb(), pinfo, root)
+        elseif p_type_num == I20_DER_SAE then
+            pinfo.private["Schema"] = "urn:iso:std:iso:15118:-20:AC-DER-SAE"
             return Dissector.get("v2gmsg"):call(buf(V2GTP_HDR_LENGTH):tvb(), pinfo, root)
         elseif p_type_num == I20_SCHEDULE_RENEG then
             if buf:len() > V2GTP_HDR_LENGTH + 2 then
