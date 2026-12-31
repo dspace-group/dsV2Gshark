@@ -261,6 +261,12 @@ bool XmlValidator::validate_xml(const char *xml, const char *xsdnamespace, char 
     {
         valid_ctxt = Validator_ctxt_ISO20_WPT;
     }
+    else if (strcmp(NAMESPACE_ISO_20_AC_DER_IEC, xsdnamespace) == 0 ||
+             strcmp(NAMESPACE_ISO_20_AC_DER_SAE, xsdnamespace) == 0)
+    {
+        // No XSD schemas available for Amendment 1 DER yet — skip validation
+        return true;
+    }
 
     xmlTextReaderPtr reader = NULL;
     reader = xmlReaderForMemory(xml, strlen(xml), "v2g_msg.xml", NULL, 0);

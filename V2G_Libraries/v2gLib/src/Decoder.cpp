@@ -31,6 +31,10 @@
 #include <iso20_ACDP_Decoder.h>
 #include <iso20_WPT_Datatypes.h>
 #include <iso20_WPT_Decoder.h>
+#include <iso20_AC_DER_IEC_Datatypes.h>
+#include <iso20_AC_DER_IEC_Decoder.h>
+#include <iso20_AC_DER_SAE_Datatypes.h>
+#include <iso20_AC_DER_SAE_Decoder.h>
 #include <din_msgDefDatatypes.h>
 #include <din_msgDefDecoder.h>
 #include <appHand_Datatypes.h>
@@ -39,6 +43,7 @@
 
 #include "Utils.h"
 #include "Decoder.h"
+#include "DerXmlSerializer.h"
 
 exi_bitstream_t Decoder::init_exi_bitstream(const uint8_t *buffer, size_t len)
 {
@@ -109,6 +114,27 @@ result_decode Decoder::decode_message(const std::string &exiIn, const std::strin
     else if (schemaIn == NAMESPACE_ISO_20_WPT)
     {
         result.errn = decode_exi<iso20_wpt_exiDocument>(buffer, len, xml_buffer, MAX_MESSAGE_SIZE, decode_iso20_wpt_exiDocument);
+    }
+    else if (schemaIn == NAMESPACE_ISO_20_AC_DER_IEC)
+    {
+        // DER decoders use 2-arg signature (no inline XML) - decode to struct, then serialize
+        iso20_ac_der_iec_exiDocument exi;
+        exi_bitstream_t input_stream = init_exi_bitstream(buffer, len);
+        result.errn = decode_iso20_ac_der_iec_exiDocument(&input_stream, &exi);
+        if (result.errn == EXI_ERROR__NO_ERROR)
+        {
+            result.errn = der_iec_exiDoc_to_xml(&exi, xml_buffer, MAX_MESSAGE_SIZE);
+        }
+    }
+    else if (schemaIn == NAMESPACE_ISO_20_AC_DER_SAE)
+    {
+        iso20_ac_der_sae_exiDocument exi;
+        exi_bitstream_t input_stream = init_exi_bitstream(buffer, len);
+        result.errn = decode_iso20_ac_der_sae_exiDocument(&input_stream, &exi);
+        if (result.errn == EXI_ERROR__NO_ERROR)
+        {
+            result.errn = der_sae_exiDoc_to_xml(&exi, xml_buffer, MAX_MESSAGE_SIZE);
+        }
     }
     else
     {
